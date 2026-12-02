@@ -1,0 +1,21 @@
+{
+	admin 127.0.0.1:2019
+	auto_https disable_redirects
+}
+
+https://{$NORYA_HTTPS_HOST}:8443, https://{$NORYA_HTTPS_IP}:8443 {
+	tls internal
+
+	reverse_proxy 127.0.0.1:8000 {
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 135s
+		}
+	}
+
+	header {
+		-Server
+		Referrer-Policy "no-referrer"
+		X-Content-Type-Options "nosniff"
+	}
+}

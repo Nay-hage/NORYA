@@ -1,0 +1,91 @@
+# Virtual environments
+.venv/
+.venv*/
+venv/
+env/
+
+# Python caches and generated files
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.crt
+*.mobileprovision
+
+# Local databases
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.dump
+*.backup
+
+# Database exports and application backups
+backend/backups/
+backups/
+*.sql
+*.sql.gz
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+!backend/tests/fixtures/*.zip
+!backend/tests/fixtures/*.zip.b64
+
+# Captured images and runtime data
+backend/captured_frames/
+runtime/
+uploads/
+backend/runtime/
+
+# Downloaded and generated model files
+*.pt
+*.pth
+*.onnx
+
+# Logs and temporary files
+*.log
+*diagnostics*.json
+live_frame_diagnostics.json
+live_transport_diagnostics.json
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+.cache/
+
+# Local signing diagnostic accidentally created by a shell redirection typo.
+mobile/:-
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Apple and Android signing state
+*.keystore
+*.jks
+key.properties
+ExportOptions.plist
+
+# Local publication and deployment scratch data
+publication-audit/
+deployment-artifacts/

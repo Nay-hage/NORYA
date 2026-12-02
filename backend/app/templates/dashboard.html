@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#071f1e">
+    <meta name="description" content="NORYA visual memory and AI dashboard">
+    <title>NORYA Dashboard</title>
+    <link rel="stylesheet" href="/dashboard/static/dashboard.css?v=20261201-compact-navigation">
+    <link rel="stylesheet" href="/dashboard/static/dashboard-frame-viewer.css?v=20261129-aurora">
+    <script src="/dashboard/static/dashboard-i18n.js?v=20261201-compact-navigation" defer></script>
+    <script src="/dashboard/static/dashboard-viewport.js?v=20261130-stability" defer></script>
+    <script src="/dashboard/static/dashboard.js?v=20261201-compact-navigation" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div class="auth-gate" id="auth-gate" hidden>
+      <section
+        class="auth-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-title"
+        aria-describedby="auth-description"
+      >
+        <div class="auth-mark" aria-hidden="true">N</div>
+        <p class="eyebrow">Protected local dashboard</p>
+        <h1 id="auth-title">Pair this browser with NORYA</h1>
+        <p id="auth-description">Enter the eight-digit code created by the NORYA administrator. This browser will receive a secure, revocable 30-day trust cookie—never the administrator credential.</p>
+        <form id="pairing-form" class="form-panel auth-form">
+          <label for="pairing-code">Eight-digit pairing code</label>
+          <input
+            id="pairing-code"
+            name="pairing_code"
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            pattern="[0-9]{8}"
+            minlength="8"
+            maxlength="8"
+            required
+            aria-describedby="pairing-code-help"
+          >
+          <p id="pairing-code-help" class="helper-text">The code is single-use and expires after five minutes.</p>
+          <label for="browser-name">Browser name</label>
+          <input id="browser-name" name="browser_name" type="text" maxlength="80" value="NORYA Dashboard" required autocomplete="off">
+          <button class="button button-primary" id="pairing-submit" type="submit">Pair securely</button>
+        </form>
+        <div id="pairing-status" class="inline-status auth-status" role="status" aria-live="polite"></div>
+        <button class="button button-secondary" id="auth-cancel" type="button" hidden>Continue without pairing during transition</button>
+      </section>
+    </div>
+    <div class="app-shell" id="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#dashboard" aria-label="NORYA dashboard home" data-dashboard-target="dashboard">
+          <span class="brand-mark" aria-hidden="true">N</span>
+          <span class="brand-copy">
+            <strong>NORYA</strong>
+            <small>Aurora Guidance</small>
+          </span>
+        </a>
+        <nav class="nav-list" aria-label="Primary navigation" data-i18n-aria-label="Primary navigation">
+          <a href="#dashboard" data-nav-link data-dashboard-target="dashboard" aria-current="page"><span aria-hidden="true">⌂</span>Dashboard</a>
+          <a href="#ask" data-nav-link data-dashboard-target="ask"><span aria-hidden="true">✦</span>Ask NORYA</a>
+        </nav>
+        <div class="header-actions">
+          <div class="appearance-controls" aria-label="Language and appearance" data-i18n-aria-label="Language and appearance">
+            <label class="visually-hidden" for="dashboard-language">Dashboard language</label>
+            <select id="dashboard-language" class="compact-control" aria-label="Dashboard language" data-i18n-aria-label="Dashboard language">
+              <option value="en">English</option>
+              <option value="fr">Français</option>
+              <option value="ar">العربية</option>
+            </select>
+            <button class="icon-button" id="contrast-toggle" type="button" aria-pressed="false" aria-label="Enable high-contrast mode" data-i18n-aria-label="Enable high-contrast mode">
+              <span aria-hidden="true">◐</span><span class="visually-hidden contrast-label">High contrast</span>
+            </button>
+            <button class="icon-button settings-button" id="settings-open" type="button" data-dashboard-target="settings" aria-label="Open settings" data-i18n-aria-label="Open settings">
+              <span aria-hidden="true">⚙</span><span class="visually-hidden settings-label">Settings</span>
+            </button>
+          </div>
+          <div class="system-pill" id="backend-status" role="status" aria-label="Trusted HTTPS access">
+            <span class="status-dot" aria-hidden="true"></span>
+            Connected
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-content">
+        <div class="view-intro" data-dashboard-heading="dashboard">
+          <div>
+            <p class="eyebrow">Aurora Guidance · Accessible visual memory</p>
+            <h1 id="dashboard-view-title" tabindex="-1">Live vision and visual memory</h1>
+          </div>
+        </div>
+        <div class="view-intro" data-dashboard-heading="ask" hidden>
+          <div>
+            <p class="eyebrow">Grounded visual assistance</p>
+            <h1 id="ask-view-title" tabindex="-1">Ask NORYA</h1>
+          </div>
+        </div>
+        <div class="view-intro" data-dashboard-heading="settings" hidden>
+          <div>
+            <p class="eyebrow">Preferences and protected controls</p>
+            <h1 id="settings-view-title" tabindex="-1">Settings</h1>
+          </div>
+        </div>
+
+        <section id="live-monitor" class="section primary-section live-primary" aria-labelledby="live-title" data-dashboard-section="dashboard">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Current camera session</p>
+              <h2 id="live-title">Live Camera Monitor</h2>
+              <p>View the active iPhone camera stream, or the latest stored frame when no camera is connected.</p>
+            </div>
+            <span class="live-indicator" id="live-indicator" hidden>
+              <span aria-hidden="true"></span>
+              LIVE
+            </span>
+          </div>
+          <div class="live-state" id="live-state" data-state="waiting" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="live-state-text">Waiting for camera</span>
+          </div>
+          <div class="media-readiness" id="media-readiness" data-state="offline" aria-live="polite">
+            <div class="readiness-icon" aria-hidden="true">◉</div>
+            <div><strong id="media-readiness-title">Camera offline</strong><span id="media-readiness-detail">Waiting for an authorized iPhone producer.</span></div>
+          </div>
+          <details class="diagnostics-disclosure">
+            <summary>Camera diagnostics</summary>
+            <dl class="live-diagnostics" id="live-diagnostics" aria-label="Live camera quality diagnostics">
+              <div><dt>Transport</dt><dd id="live-transport-diagnostics">Waiting for signaling</dd></div>
+              <div><dt>Video track</dt><dd id="live-track-diagnostics">Waiting for track</dd></div>
+              <div><dt>Media flow</dt><dd id="live-flow-diagnostics">Waiting for media</dd></div>
+              <div><dt>iPhone → backend</dt><dd id="live-source-diagnostics">Waiting for measurements</dd></div>
+              <div><dt>Backend → browser</dt><dd id="live-browser-diagnostics">Waiting for video</dd></div>
+              <div><dt>Analysis JPEG</dt><dd id="live-jpeg-diagnostics">Waiting for the 1 FPS sample</dd></div>
+              <div><dt>Selection → timeline</dt><dd id="live-persistence-diagnostics">Waiting for the 1 FPS sample</dd></div>
+            </dl>
+          </details>
+          <div class="live-video-shell" id="live-video-shell" hidden>
+            <video id="live-video" autoplay playsinline muted aria-label="Live video from the connected iPhone camera"></video>
+            <div class="live-video-message" id="live-video-message">Connecting to the camera…</div>
+          </div>
+          <div id="stored-frame-fallback" class="stored-frame-fallback">
+            <div class="fallback-heading">
+              <div>
+                <h3>Latest stored frame</h3>
+                <p>This is a processed still image, not live video.</p>
+              </div>
+              <span class="badge badge-warning">Stored frame · not live</span>
+            </div>
+            <div id="latest-status" class="inline-status" role="status" aria-live="polite">Checking for the latest frame…</div>
+            <div id="latest-frame" class="latest-frame"></div>
+          </div>
+        </section>
+
+        <section id="overview" class="section status-strip-section" aria-labelledby="overview-title" data-dashboard-section="dashboard">
+          <div class="section-heading compact-heading">
+            <div>
+              <p class="eyebrow">System snapshot</p>
+              <h2 id="overview-title">At a glance</h2>
+            </div>
+            <button class="button button-secondary" id="refresh-overview" type="button">Refresh</button>
+          </div>
+          <div class="metrics-grid" id="overview-metrics" aria-live="polite">
+            <article class="metric-card"><span>Stored frames</span><strong id="metric-frames">—</strong><small id="metric-latest">Loading…</small></article>
+            <article class="metric-card"><span>Recent captures</span><strong id="metric-recent">—</strong><small>During the last 24 hours</small></article>
+            <article class="metric-card"><span>Object detections</span><strong id="metric-objects">—</strong><small id="metric-object-types">Loading…</small></article>
+            <article class="metric-card system-metric"><span>System</span><strong><span id="metric-database">—</span> · <span id="metric-ai">—</span></strong><small id="metric-ai-model">PostgreSQL · Ollama</small></article>
+          </div>
+        </section>
+
+        <section id="timeline" class="section primary-section" aria-labelledby="timeline-title" data-dashboard-section="dashboard">
+          <div class="section-heading timeline-heading">
+            <div>
+              <p class="eyebrow">Newest first</p>
+              <h2 id="timeline-title">Visual timeline</h2>
+              <p>Processed frames with detected objects and recognized text.</p>
+            </div>
+            <div id="search" class="timeline-search">
+              <form id="search-form" class="search-form" role="search" aria-labelledby="search-title">
+                <label id="search-title" class="visually-hidden" for="search-input">Search stored images</label>
+                <div class="input-row">
+                  <input id="search-input" name="q" type="search" required maxlength="200" placeholder="Search objects or visible text" autocomplete="off">
+                  <button class="button button-primary" type="submit">Search</button>
+                </div>
+              </form>
+            </div>
+          </div>
+          <div id="search-status" class="inline-status search-status" role="status" aria-live="polite"></div>
+          <div id="search-results" class="frame-grid search-results"></div>
+          <div id="timeline-status" class="inline-status" role="status" aria-live="polite">Loading captures…</div>
+          <div id="timeline-grid" class="frame-grid"></div>
+          <div class="centered-action">
+            <button class="button button-secondary" id="load-more" type="button" hidden>Load more captures</button>
+          </div>
+        </section>
+
+        <section id="ask" class="section primary-section" aria-labelledby="ask-title" data-dashboard-section="ask" hidden>
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Live and historical questions</p>
+              <h2 id="ask-title">Ask a question</h2>
+              <p>Answers use semantic retrieval and supporting stored frames.</p>
+            </div>
+          </div>
+          <div class="ask-layout">
+            <form id="ask-form" class="panel form-panel">
+              <label for="ask-language">Answer language</label>
+              <select id="ask-language" name="language">
+                <option value="en">English</option>
+                <option value="fr">French</option>
+                <option value="ar">Arabic</option>
+              </select>
+              <label for="ask-question">Question</label>
+              <textarea id="ask-question" name="question" required maxlength="1000" rows="5" placeholder="What objects have I seen recently?"></textarea>
+              <button class="button button-primary" id="ask-submit" type="submit">Ask NORYA</button>
+            </form>
+            <div class="panel answer-panel" aria-live="polite" aria-busy="false" id="answer-panel">
+              <div class="answer-state" id="answer-state" role="status">
+                <span class="answer-icon" aria-hidden="true">✦</span>
+                <h3 id="answer-state-title">Your grounded answer will appear here</h3>
+                <p id="answer-state-message">NORYA will show uncertainty and supporting evidence when available.</p>
+              </div>
+              <div id="answer-content" class="answer-content" hidden>
+                <div class="answer-heading">
+                  <h3>Answer</h3>
+                  <span class="badge" id="answer-confidence">Grounded</span>
+                </div>
+                <p id="answer-text" class="answer-text"></p>
+                <h4>Supporting evidence</h4>
+                <div id="answer-evidence" class="evidence-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="qa-history" class="section" aria-labelledby="qa-history-title" data-dashboard-section="ask" hidden>
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Protected conversation records</p>
+              <h2 id="qa-history-title">Question and answer history</h2>
+              <p>Historical and live answers are stored only when separate Q&amp;A-history consent is enabled. Administrator access is required to view or delete them.</p>
+            </div>
+            <button class="button button-secondary" id="refresh-qa-history" type="button" disabled>Refresh history</button>
+          </div>
+          <div id="qa-history-status" class="inline-status" role="status" aria-live="polite">Unlock privacy controls to view protected Q&amp;A history.</div>
+          <div id="qa-history-list" class="qa-history-list"></div>
+          <div class="history-pagination" aria-label="Question history pagination">
+            <button class="button button-secondary" id="qa-history-previous" type="button" disabled>Previous</button>
+            <span id="qa-history-page">No history loaded</span>
+            <button class="button button-secondary" id="qa-history-next" type="button" disabled>Next</button>
+          </div>
+        </section>
+
+        <section id="privacy" class="section settings-section" aria-labelledby="privacy-title" data-dashboard-section="settings" hidden>
+          <h2 id="privacy-title" class="visually-hidden">Manage NORYA settings</h2>
+          <div class="settings-accordion">
+            <details class="settings-category" open>
+              <summary>
+                <span aria-hidden="true">◉</span>
+                <span><strong>Privacy and consent</strong><small>Camera, face blurring, and Q&amp;A history permissions.</small></span>
+              </summary>
+              <div class="settings-category-body privacy-grid">
+                <div class="panel form-panel">
+                  <h3>Visual memory consent</h3>
+                  <label class="check-row" for="visual-memory-consent">
+                    <input id="visual-memory-consent" type="checkbox" disabled>
+                    <span>Allow NORYA to persist accepted camera observations for future search and questions.</span>
+                  </label>
+                  <p class="helper-text">Withdrawing consent stops future persistent capture. It does not delete existing history, and live assistance can continue with temporary in-memory frames.</p>
+                  <label class="check-row" for="face-blurring-enabled">
+                    <input id="face-blurring-enabled" type="checkbox" disabled>
+                    <span>Blur detected faces in newly stored observations.</span>
+                  </label>
+                  <p class="helper-text"><strong>Best effort only:</strong> some faces may remain undetected. This affects only newly stored JPEGs. Existing images and backups remain unchanged, while live video and live Qwen evidence remain original. Face blurring does not guarantee anonymity.</p>
+                </div>
+                <div class="panel form-panel">
+                  <h3>Question and answer history consent</h3>
+                  <label class="check-row" for="qa-history-consent">
+                    <input id="qa-history-consent" type="checkbox" disabled>
+                    <span>Allow NORYA to persist validated historical and live questions and answers.</span>
+                  </label>
+                  <p class="helper-text">This consent is separate from camera persistence. Withdrawing it stops new Q&amp;A records but does not delete existing records.</p>
+                </div>
+              </div>
+            </details>
+
+            <details class="settings-category">
+              <summary>
+                <span aria-hidden="true">✦</span>
+                <span><strong>AI provider</strong><small>Local or explicitly consented cloud visual processing.</small></span>
+              </summary>
+              <div class="settings-category-body">
+                <div class="panel form-panel provider-panel" id="provider-panel">
+                  <h3>Visual AI Provider</h3>
+                  <p>Choose where NORYA processes visual questions. Provider changes do not interrupt the camera or live session.</p>
+                  <div class="provider-badges" role="status" aria-live="polite" aria-label="Current visual AI provider" data-i18n-aria-label="Current visual AI provider">
+                    <span class="badge" id="provider-active-badge">Not loaded</span>
+                    <span class="badge badge-warning" id="provider-consent-badge">Cloud consent disabled</span>
+                    <span class="badge badge-warning" id="provider-configuration-badge">Configuration not loaded</span>
+                  </div>
+                  <div class="provider-options" role="group" aria-label="Visual AI provider options" data-i18n-aria-label="Visual AI provider options">
+                    <button class="provider-choice" id="select-local-provider" type="button" aria-pressed="false" disabled>
+                      <span class="provider-choice-icon" aria-hidden="true">⌘</span>
+                      <span><strong>Local AI — Qwen</strong><small>Processed on your Mac. Images and questions stay on your local NORYA system.</small></span>
+                      <span class="provider-choice-state">Select</span>
+                    </button>
+                    <button class="provider-choice" id="select-cloud-provider" type="button" aria-pressed="false" disabled>
+                      <span class="provider-choice-icon" aria-hidden="true">☁</span>
+                      <span><strong>Cloud AI — OpenAI</strong><small>Selected images and questions are sent to an external cloud service after explicit consent.</small></span>
+                      <span class="provider-choice-state">Select</span>
+                    </button>
+                  </div>
+                  <p class="helper-text" id="provider-configuration-help">OpenAI configuration status is not a provider availability check.</p>
+                  <details class="provider-details" id="provider-details">
+                    <summary>Technical details and limits</summary>
+                    <dl>
+                      <div><dt>Model</dt><dd id="provider-model">—</dd></div>
+                      <div><dt>Maximum images per request</dt><dd id="provider-max-images">—</dd></div>
+                      <div><dt>Daily request limit</dt><dd id="provider-daily-requests">—</dd></div>
+                      <div><dt>Monthly request limit</dt><dd id="provider-monthly-requests">—</dd></div>
+                      <div><dt>Daily spending limit</dt><dd id="provider-daily-spend">—</dd></div>
+                      <div><dt>Monthly spending limit</dt><dd id="provider-monthly-spend">—</dd></div>
+                    </dl>
+                  </details>
+                  <div id="provider-status" class="inline-status" role="status" aria-live="polite">Administrator access is required to manage the Visual AI provider.</div>
+                </div>
+              </div>
+            </details>
+
+            <details class="settings-category">
+              <summary>
+                <span aria-hidden="true">⌾</span>
+                <span><strong>Security and access</strong><small>Trusted browser session and administrator elevation.</small></span>
+              </summary>
+              <div class="settings-category-body privacy-grid">
+                <div class="settings-session-panel panel">
+                  <div>
+                    <h3>Trusted browser access</h3>
+                    <p>Review this browser session, pair again, or securely sign out. Administrator elevation remains separate.</p>
+                  </div>
+                  <div class="session-controls" aria-label="Dashboard session">
+                    <span class="session-status" id="session-status" role="status" aria-live="polite">Checking session…</span>
+                    <button class="button button-secondary" id="auth-open" type="button" hidden>Pair browser</button>
+                    <button class="button button-secondary" id="auth-logout" type="button" hidden>Log out</button>
+                  </div>
+                </div>
+                <div class="panel form-panel">
+                  <h3>Security and administrator</h3>
+                  <label for="administrator-code">One-time administrator code</label>
+                  <input
+                    id="administrator-code"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    pattern="[0-9]{8}"
+                    minlength="8"
+                    maxlength="8"
+                    aria-describedby="administrator-code-help"
+                  >
+                  <p id="administrator-code-help" class="helper-text">Generate a five-minute code through trusted local administration. The permanent administrator credential never enters this page.</p>
+                  <button class="button button-secondary" id="privacy-unlock" type="button">Elevate administrator access</button>
+                  <div id="privacy-status" class="inline-status" role="status" aria-live="polite"></div>
+                </div>
+              </div>
+            </details>
+
+            <details class="settings-category">
+              <summary>
+                <span aria-hidden="true">◷</span>
+                <span><strong>Data retention and deletion</strong><small>Storage periods and protected deletion controls.</small></span>
+              </summary>
+              <div class="settings-category-body privacy-grid">
+                <div class="panel form-panel">
+                  <h3>Retention periods</h3>
+                  <label for="retention-days">Visual memory retention</label>
+                  <select id="retention-days" disabled>
+                    <option value="keep">Keep until manually deleted</option>
+                    <option value="7">7 days</option>
+                    <option value="30">30 days</option>
+                    <option value="90">90 days</option>
+                  </select>
+                  <p class="helper-text">A finite period authorizes automatic deletion after an observation becomes older than the selected period. “Keep until manually deleted” is never cleaned up automatically.</p>
+                  <label for="qa-history-retention-days">Question and answer retention</label>
+                  <select id="qa-history-retention-days" disabled>
+                    <option value="keep">Keep until manually deleted</option>
+                    <option value="7">7 days</option>
+                    <option value="30">30 days</option>
+                    <option value="90">90 days</option>
+                  </select>
+                  <p class="helper-text">A finite period applies only to Q&amp;A history. It does not change the visual-memory period.</p>
+                </div>
+                <div class="panel form-panel">
+                  <h3>Protected deletion</h3>
+                  <p>Preview deletion before manual cleanup. Automatic cleanup follows the configured policies and remains coordinated with backup and restore.</p>
+                  <div class="button-row">
+                    <button class="button button-secondary" id="preview-retention" type="button" disabled>Preview expired observations</button>
+                    <button class="button button-danger" id="apply-retention" type="button" disabled>Delete previewed observations</button>
+                  </div>
+                  <button class="button button-danger" id="delete-all-history" type="button" disabled>Preview deletion of all visual history</button>
+                  <div id="deletion-status" class="inline-status" role="status" aria-live="polite"></div>
+                  <div class="button-row">
+                    <button class="button button-secondary" id="preview-qa-retention" type="button" disabled>Preview expired Q&amp;A</button>
+                    <button class="button button-danger" id="apply-qa-retention" type="button" disabled>Delete previewed Q&amp;A</button>
+                  </div>
+                  <button class="button button-danger" id="delete-all-qa-history" type="button" disabled>Delete all Q&amp;A history</button>
+                  <div id="qa-deletion-status" class="inline-status" role="status" aria-live="polite"></div>
+                </div>
+              </div>
+            </details>
+
+            <details class="settings-category">
+              <summary>
+                <span aria-hidden="true">⇩</span>
+                <span><strong>Backup and restore</strong><small>Versioned exports and validated recovery.</small></span>
+              </summary>
+              <div class="settings-category-body">
+                <div class="panel form-panel">
+                  <h3>Versioned backup and restore</h3>
+                  <p>Backups contain visual-memory records and captured JPEGs, with SHA-256 integrity checks. Credentials are never included.</p>
+                  <button class="button button-secondary" id="create-backup" type="button" disabled>Download visual-memory backup</button>
+                  <label for="restore-file">Choose a NORYA backup</label>
+                  <input id="restore-file" type="file" accept=".zip,application/zip" disabled>
+                  <div class="button-row">
+                    <button class="button button-secondary" id="validate-backup" type="button" disabled>Validate backup</button>
+                    <button class="button button-danger" id="restore-backup" type="button" disabled>Restore validated backup</button>
+                  </div>
+                  <div id="backup-status" class="inline-status" role="status" aria-live="polite"></div>
+                </div>
+              </div>
+            </details>
+          </div>
+          <div class="settings-save-row">
+            <button class="button button-primary" id="save-privacy" type="button" disabled>Save privacy and retention preferences</button>
+          </div>
+        </section>
+
+        <footer>
+          <strong>NORYA</strong>
+          <span>Aurora Guidance · Local accessibility research dashboard</span>
+        </footer>
+      </main>
+    </div>
+    <dialog
+      class="provider-consent-dialog"
+      id="provider-consent-dialog"
+      aria-labelledby="provider-consent-title"
+      aria-describedby="provider-consent-description provider-cloud-disclosure"
+    >
+      <div class="provider-consent-content">
+        <p class="eyebrow">External processing consent</p>
+        <h2 id="provider-consent-title">Allow external visual processing?</h2>
+        <p id="provider-consent-description">OpenAI requires external processing. Local Qwen remains available without cloud processing.</p>
+        <div class="provider-disclosure">
+          <strong>Server disclosure</strong>
+          <p id="provider-cloud-disclosure">The server disclosure has not been loaded.</p>
+        </div>
+        <label class="check-row" for="provider-cloud-consent">
+          <input id="provider-cloud-consent" type="checkbox">
+          <span>I understand that selected images and my questions will be transmitted to OpenAI for processing.</span>
+        </label>
+        <div class="button-row provider-consent-actions">
+          <button class="button button-secondary" id="provider-consent-cancel" type="button">Cancel</button>
+          <button class="button button-primary" id="provider-consent-confirm" type="button" disabled>Consent and activate OpenAI</button>
+        </div>
+      </div>
+    </dialog>
+    <div
+      class="frame-viewer"
+      id="frame-viewer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="frame-viewer-title"
+      aria-describedby="frame-viewer-help"
+      hidden
+    >
+      <div class="frame-viewer-backdrop" data-viewer-close aria-hidden="true"></div>
+      <section class="frame-viewer-dialog" aria-label="Full-resolution stored frame viewer">
+        <header class="frame-viewer-header">
+          <div>
+            <p class="eyebrow">Original stored JPEG</p>
+            <h2 id="frame-viewer-title">Stored frame</h2>
+          </div>
+          <button class="frame-viewer-close" id="frame-viewer-close" type="button" aria-label="Close full-resolution frame viewer">×</button>
+        </header>
+        <div class="frame-viewer-toolbar" aria-label="Image viewer controls">
+          <button class="button button-secondary" id="frame-viewer-previous" type="button">← Previous</button>
+          <div class="frame-viewer-zoom-controls">
+            <button class="button button-secondary" id="frame-viewer-zoom-out" type="button" aria-label="Zoom out">−</button>
+            <output id="frame-viewer-zoom-level" aria-live="polite">100%</output>
+            <button class="button button-secondary" id="frame-viewer-zoom-in" type="button" aria-label="Zoom in">+</button>
+            <button class="button button-secondary" id="frame-viewer-reset" type="button">Reset view</button>
+          </div>
+          <button class="button button-secondary" id="frame-viewer-next" type="button">Next →</button>
+        </div>
+        <div class="frame-viewer-content">
+          <div
+            class="frame-viewer-canvas"
+            id="frame-viewer-canvas"
+            tabindex="0"
+            aria-label="Full-resolution image. Drag to pan when zoomed."
+          >
+            <img id="frame-viewer-image" alt="" draggable="false">
+            <div class="frame-viewer-image-status" id="frame-viewer-image-status" role="status" aria-live="polite">Loading original JPEG…</div>
+          </div>
+          <aside class="frame-viewer-details" aria-label="Stored frame details">
+            <dl>
+              <div><dt>Dimensions</dt><dd id="frame-viewer-dimensions">Loading…</dd></div>
+              <div><dt>Capture time</dt><dd id="frame-viewer-time">Loading…</dd></div>
+              <div><dt>Detected objects</dt><dd id="frame-viewer-objects">Loading…</dd></div>
+              <div><dt>OCR text</dt><dd id="frame-viewer-ocr">Loading…</dd></div>
+              <div><dt>JPEG size</dt><dd id="frame-viewer-size">Loading…</dd></div>
+            </dl>
+          </aside>
+        </div>
+        <p class="frame-viewer-help" id="frame-viewer-help">Use +/− or the mouse wheel to zoom, drag to pan, the arrow keys to change frames, 0 to reset, and Escape to close.</p>
+      </section>
+    </div>
+  </body>
+</html>

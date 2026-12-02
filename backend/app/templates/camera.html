@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<body>
+    <button id="start">Start Camera</button>
+    <button id="stop">Stop Camera</button>
+    <video id="preview" autoplay playsinline></video>
+    <canvas id="canvas" hidden></canvas>
+    <p id="message"></p>
+
+    <script>
+        const preview = document.getElementById("preview");
+        const canvas = document.getElementById("canvas");
+        const message = document.getElementById("message");
+        const startButton = document.getElementById("start");
+        const stopButton = document.getElementById("stop");
+        let cameraStream;
+        let uploadTimer;
+        let uploading = false;
+
+        startButton.addEventListener("click", async () => {
+            if (cameraStream) {
+                return;
+            }
+
+            cameraStream = await navigator.mediaDevices.getUserMedia({ video: true });
+            preview.srcObject = cameraStream;
+            uploadTimer = setInterval(sendFrame, 1000);
+        });
+
+        stopButton.addEventListener("click", () => {
+            clearInterval(uploadTimer);
+            uploadTimer = null;
+
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                preview.srcObject = null;
+                cameraStream = null;
+            }
+        });
+
+        function sendFrame() {
+            if (!cameraStream || uploading) {
+                return;
+            }
+
+            uploading = true;
+            canvas.width = preview.videoWidth;
+            canvas.height = preview.videoHeight;
+            canvas.getContext("2d").drawImage(preview, 0, 0);
+
+            canvas.toBlob(async image => {
+                try {
+                    const response = await fetch("/upload-frame", {
+                        method: "POST",
+                        headers: { "Content-Type": "image/jpeg" },
+                        body: image
+                    });
+
+                    if (response.ok) {
+                        const result = await response.json();
+                        message.textContent = result.reason;
+                    } else {
+                        message.textContent = "Error sending frame.";
+                    }
+                } catch {
+                    message.textContent = "Error sending frame.";
+                } finally {
+                    uploading = false;
+                }
+            }, "image/jpeg");
+        }
+    </script>
+</body>
+</html>
